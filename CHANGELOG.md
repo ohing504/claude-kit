@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.12.0...claude-kit--v0.13.0) (2026-12-02)
+
+
+### Features
+
+* **commit:** 본문에 diff로 아는 이름을 나열하지 않는다 ([#56](https://github.com/ohing504/claude-kit/issues/56)) ([4b267c9](https://github.com/ohing504/claude-kit/commit/4b267c98fe49a75c0a9e5023618ac86a16f27f7c))
+
 ## [0.12.0](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.11.0...claude-kit--v0.12.0) (2026-11-19)
 
 
