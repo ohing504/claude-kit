@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.13.0...claude-kit--v0.14.0) (2026-12-21)
+
+
+### Features
+
+* **issue-guard:** gh api의 -F 본문 파일을 막지 않고 검사한다 ([#58](https://github.com/ohing504/claude-kit/issues/58)) ([7ab481b](https://github.com/ohing504/claude-kit/commit/7ab481bc427fa8fadeead767000694f01abe8355))
+
 ## [0.13.0](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.12.0...claude-kit--v0.13.0) (2026-12-02)
 
 
