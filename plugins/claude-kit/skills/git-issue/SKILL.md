@@ -48,6 +48,8 @@ argument-hint: "[<issue#>] [만들거나 고칠 내용]"
 
 `gh issue create --body-file <path>`로 전달한다. 인라인 heredoc은 깨진 셸 명령을 자주 만든다.
 
+GraphQL이 막혀 `gh issue`가 동작하지 않는 환경(클라우드 세션)에서는 REST로 같은 파일을 넘긴다. 만들기는 `gh api repos/<owner>/<repo>/issues -f title=<제목> -F body=@<path>`, 고치기는 `gh api -X PATCH repos/<owner>/<repo>/issues/<N> -F body=@<path>`.
+
 ```markdown
 ## 왜
 (현상, 원인, 막히는 것을 쓴다)
@@ -67,7 +69,7 @@ argument-hint: "[<issue#>] [만들거나 고칠 내용]"
 (범위 밖)
 ```
 
-**본문은 1,600자, `## 착수 전 합의할 것`이 있으면 1,900자 이하.** `issue-guard` hook이 `gh issue create`와 `gh issue edit`를 가로채 초과분과 `## 왜` 누락을 deny하고, 본문을 검사할 수 없는 경로(`--body-file -`, `gh api`)를 막는다. edit의 `## 왜` 누락은 경고까지만 한다 — 옛 규격으로 열린 이슈를 고치는 경로다.
+**본문은 1,600자, `## 착수 전 합의할 것`이 있으면 1,900자 이하.** `issue-guard` hook이 `gh issue create`, `gh issue edit`, `gh api`의 `-F body=@<path>`를 가로채 초과분과 `## 왜` 누락을 deny하고, 본문을 검사할 수 없는 경로(`--body-file -`, `-F body=@-`, `gh api`의 인라인 본문과 `--input`)를 막는다. edit의 `## 왜` 누락은 경고까지만 한다 — 옛 규격으로 열린 이슈를 고치는 경로다.
 
 **블록은 위 템플릿에 있는 것만 쓴다.** 블록이 늘면 채우려고 쓴 문장이 늘고, 읽는 세션이 그것을 걸러야 한다. 8절 템플릿을 쓴 저장소는 완료 조건 보유율이 97%였는데 그 이슈들이 닫히지 않고 쌓였다.
 

@@ -6,8 +6,11 @@
 바로 그 메시지에서도 생성됐다. 같은 저장소가 만든 이슈의 29%를 나중에 삭제했다.
 
 judge()가 이 순서로 본다:
-  본문을 못 읽는 경로 → deny.  `gh api`와 `--body-file -`는 본문이 hook을 거치지
-                               않아 아래 둘을 아예 잴 수 없다. 값 대신 경로를 막는다.
+  본문을 못 읽는 경로 → deny.  `--body-file -`, `gh api`의 인라인 본문과 `--input`은
+                               본문이 hook을 거치지 않아 아래 둘을 아예 잴 수 없다.
+                               값 대신 경로를 막는다. `gh api`의 `-F body=@<path>`는
+                               파일을 읽어 `gh issue`와 같은 검사를 한다 — 클라우드
+                               세션은 GraphQL이 막혀 `gh issue create`가 동작하지 않는다.
   길이 초과           → deny.  기계 판정이라 오탐이 없다. create와 edit 둘 다 잰다 —
                                create만 재면 edit --body-file로 상한을 우회한다.
   `## 왜` 누락        → create는 deny, edit은 경고. edit은 옛 규격으로 열린 이슈를
@@ -22,7 +25,8 @@ import os
 import re
 import sys
 
-from gh_command import COMMAND_POSITION, segments, split_heredocs
+from gh_command import (COMMAND_POSITION, SEGMENT_END, mask_quoted, segments,
+                        split_heredocs)
 
 # 왜/완료 조건/시작 지점/하지 말 것을 쓰면 들어가는 상한.
 # 이슈가 쌓이기만 한 저장소는 본문 중앙값 1,957자, 정상 운영 저장소는 880~1,061자.
@@ -44,13 +48,18 @@ BODY_FILE_FLAG = re.compile(r"(?:--body-file|(?:^|\s)-F)[=\s]\s*(\S+)")
 INLINE_BODY_FLAG = re.compile(
     r"(?:--body|(?:^|\s)-b)[= ](?:\"((?:[^\"\\]|\\.)*)\"|'([^']*)')", re.S)
 API_BODY_FIELD = re.compile(r"(?:-f|-F|--field|--raw-field)[= ]+[\"']?body=")
+# `-F`(`--field`)는 `@`로 시작하는 값을 파일에서 읽는다. 파일 본문만 잴 수 있다.
+API_BODY_FILE_FIELD = re.compile(r"(?:-F|--field)[= ]+[\"']?body=@([^\s\"']+)")
+# 이슈 번호가 붙은 엔드포인트는 기존 이슈 수정(PATCH)이다.
+API_ISSUE_NUMBER_ENDPOINT = re.compile(r"issues/\d+")
 # `--input`은 임의 JSON을 보내므로 본문이 들어 있어도 길이를 잴 수 없다.
 API_INPUT_FLAG = re.compile(r"(?:^|\s)--input[=\s]")
 # 코멘트 엔드포인트만 면제한다. 문자열 어디든 `comments`가 있으면 면제하면
 # `-f body="$(cat docs/comments.md)"` 같은 경로 이름으로 우회된다.
 API_COMMENTS_ENDPOINT = re.compile(r"issues/\d+/comments")
 # 본문 파일 플래그를 찾을 구간을 정하는 호출 패턴.
-GH_INVOCATION = r"(?:issue[ \t]+(?:create|edit)|api)\b"
+# `gh api`의 `-F`는 필드라 여기서 보지 않는다. 그쪽 본문 파일은 check_api_bodies가 읽는다.
+GH_INVOCATION = r"issue[ \t]+(?:create|edit)\b"
 # 명령 앞머리의 `NAME=value`. 실측상 본문 경로에 쓰인 셸 변수 213건 중 206건이
 # 같은 명령 안에서 이렇게 할당된다.
 ASSIGNMENT = re.compile(r"(?:^|[\n;&|(])[ \t]*(\w+)=(\"[^\"]*\"|'[^']*'|[^\s;&|]*)")
@@ -135,20 +144,92 @@ def check_why_block(body, actions, warnings):
     warnings.append(message)
 
 
-def check_api_bypass(cmd_exec):
-    """gh issue를 거치지 않고 본문을 쓰는 경로. 길이를 재는 대신 경로 자체를 막는다.
+def api_issue_actions(segment):
+    """`gh api` 호출 하나가 이슈 본문을 쓰는지와 그 종류(create/edit)."""
+    if API_COMMENTS_ENDPOINT.search(segment) or "issues" not in segment:
+        return None
+    if not (API_BODY_FIELD.search(segment) or API_INPUT_FLAG.search(segment)):
+        return None
+    return "edit" if API_ISSUE_NUMBER_ENDPOINT.search(segment) else "create"
+
+
+def api_segments(cmd_exec):
+    """`gh api` 호출마다 그 호출의 인자 구간을 돌려준다.
+
+    줄 끝 `\\`로 이은 인자와 인용된 값 안의 `;` `|`에서 구간이 끊기면 그 뒤의 body
+    필드가 판정에서 빠진다. 이은 줄을 합치고, 끝 지점은 인용 값을 덮은 문자열에서 찾는다.
+    """
+    joined = cmd_exec.replace("\\\n", " ")
+    masked = mask_quoted(joined)
+    found = []
+    for m in re.finditer(COMMAND_POSITION + r"api\b", masked):
+        end = SEGMENT_END.search(masked, m.end())
+        found.append(joined[m.end():end.start() if end else len(joined)])
+    return found
+
+
+def check_api_bodies(cmd_exec, heredocs, cwd, warnings):
+    """`gh api`로 이슈 본문을 쓰는 경로. 본문 파일(`-F body=@<path>`)만 받아 잰다.
 
     조회와 라벨 목적 호출은 body 필드가 없어 걸리지 않고, 코멘트는 길이 규격 대상이 아니다.
+    인라인 본문과 `--input`은 길이를 잴 수 없어 경로 자체를 막는다.
+    돌려주는 값은 본문을 쓰는 호출의 종류 집합이다.
     """
-    if API_COMMENTS_ENDPOINT.search(cmd_exec) or "issues" not in cmd_exec:
-        return
-    if not (API_BODY_FIELD.search(cmd_exec) or API_INPUT_FLAG.search(cmd_exec)):
-        return
-    raise Deny(
-        "`gh api`로 이슈 본문을 쓰면 본문 길이와 블록 구성이 검사되지 않습니다.\n"
-        "\n"
-        "`gh issue create --body-file <path>` 또는 `gh issue edit <N> --body-file <path>`로 쓰세요.\n"
-        "\n" + SKILL_REF)
+    actions = set()
+    env = shell_assignments(cmd_exec)
+    for segment in api_segments(cmd_exec):
+        action = api_issue_actions(segment)
+        if action is None:
+            continue
+        files = API_BODY_FILE_FIELD.findall(segment)
+        if (API_INPUT_FLAG.search(segment)
+                or len(API_BODY_FIELD.findall(segment)) != len(files)):
+            raise Deny(
+                "`gh api`로 이슈 본문을 인라인이나 `--input`으로 넘기면 본문 길이와 "
+                "블록 구성이 검사되지 않습니다.\n"
+                "\n"
+                "본문을 파일로 쓰고 `gh issue create --body-file <path>`로 넘기세요. "
+                "`gh issue`가 동작하지 않는 환경(GraphQL이 막힌 클라우드 세션)에서는 "
+                "`gh api repos/<owner>/<repo>/issues -f title=<제목> -F body=@<path>`로 "
+                "넘기면 같은 검사를 거칩니다.\n"
+                "\n" + SKILL_REF)
+        bodies = []
+        for raw in files:
+            if raw == "-":
+                raise Deny(
+                    "본문을 표준입력(`-F body=@-`)으로 넘기면 길이와 블록 구성을 "
+                    "검사할 수 없습니다.\n"
+                    "\n"
+                    "본문을 파일로 쓰고 `-F body=@<path>`로 넘기세요.\n"
+                    "\n" + SKILL_REF)
+            body = read_body_file(raw, cwd, env, heredocs, warnings)
+            if body is not None:
+                bodies.append(body)
+        for body in bodies:
+            check_length(body)
+        if bodies:
+            check_why_block(max(bodies, key=len), {action}, warnings)
+        actions.add(action)
+    return actions
+
+
+def read_body_file(raw, cwd, env, heredocs, warnings):
+    """본문 파일을 읽는다. 같은 명령의 heredoc이 쓸 파일이면 그 본문을 쓴다.
+
+    hook은 명령 실행 전에 돈다. 같은 명령이 만들 파일은 아직 없는 게 정상이다.
+    그게 아니면 못 읽었다는 사실을 알리고 None을 돌려준다.
+    """
+    path = resolve_path(raw, cwd, env)
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except (OSError, TypeError):
+        pass
+    written = [body for opener, body in heredocs if raw in opener]
+    if written:
+        return max(written, key=len)
+    warnings.append(f"본문 파일 `{raw}`를 열지 못해 길이를 검사하지 못했습니다.")
+    return None
 
 
 def collect_bodies(cmd_exec, heredocs, cwd, warnings):
@@ -250,8 +331,10 @@ def judge(payload):
     try:
         # 한 명령에 gh api와 gh issue가 함께 있어도 둘 다 검사한다 —
         # 앞의 issue 호출만 보고 넘기면 뒤의 api 우회가 통과한다.
+        rest_actions = set()
         if "api" in actions:
-            check_api_bypass(cmd_exec)
+            rest_actions = check_api_bodies(
+                cmd_exec, heredocs, payload.get("cwd", ""), warnings)
         if actions & {"create", "edit"}:
             check_bodies(cmd_exec, heredocs, payload.get("cwd", ""), actions, warnings)
     except Deny as d:
@@ -261,7 +344,7 @@ def judge(payload):
             "permissionDecisionReason": d.reason,
         }}
 
-    if "create" in actions:
+    if "create" in actions or "create" in rest_actions:
         last = last_user_message(payload.get("transcript_path", ""))
         if last and not ISSUE_REQUESTED.search(last):
             warnings.append(

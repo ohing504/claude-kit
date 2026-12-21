@@ -282,6 +282,109 @@ class UnmeasurablePaths(GuardCase):
             "deny")
 
 
+class RestBodyFile(GuardCase):
+    """`gh api`의 `-F body=@<path>`는 파일을 읽어 `gh issue`와 같은 검사를 한다.
+
+    클라우드 세션은 GraphQL이 막혀 `gh issue create`가 동작하지 않는다. 이슈를 쓰는
+    경로가 REST뿐이라, 이 경로를 막으면 그 환경에서는 이슈를 아예 못 만든다.
+    """
+
+    def test_create_within_limit(self):
+        self.assertEqual(
+            self.verdict(f"gh api repos/o/r/issues -f title=T -F body=@{self.short_file}"),
+            "allow")
+
+    def test_create_over_limit(self):
+        self.assertEqual(
+            self.verdict(f"gh api repos/o/r/issues -f title=T -F body=@{self.long_file}"),
+            "deny")
+
+    def test_create_without_why_is_denied(self):
+        nw = self.files["no_why"]
+        self.assertEqual(
+            self.verdict(f"gh api -X POST repos/o/r/issues -f title=T -F body=@{nw}"),
+            "deny")
+
+    def test_edit_without_why_warns_only(self):
+        cmd = f"gh api -X PATCH repos/o/r/issues/3 -F body=@{self.files['no_why']}"
+        self.assertEqual(self.verdict(cmd), "allow")
+        self.assertIn("## 왜", self.system_message(cmd) or "")
+
+    def test_edit_over_limit(self):
+        self.assertEqual(
+            self.verdict(f"gh api -X PATCH repos/o/r/issues/3 -F body=@{self.long_file}"),
+            "deny")
+
+    def test_long_field_form(self):
+        self.assertEqual(
+            self.verdict(f"gh api repos/o/r/issues -f title=T --field body=@{self.long_file}"),
+            "deny")
+
+    def test_quoted_field(self):
+        self.assertEqual(
+            self.verdict(f"gh api repos/o/r/issues -f title=T -F 'body=@{self.long_file}'"),
+            "deny")
+
+    def test_relative_path_resolved_against_cwd(self):
+        self.assertEqual(
+            self.verdict("gh api repos/o/r/issues -f title=T -F body=@long.md",
+                         cwd=self.tmp.name),
+            "deny")
+
+    def test_file_written_by_same_command(self):
+        cmd = (f"cat > body.md <<'EOF'\n{LONG}\nEOF\n"
+               "gh api repos/o/r/issues -f title=T -F body=@body.md")
+        self.assertEqual(self.verdict(cmd, cwd=os.path.join(self.tmp.name, "none")),
+                         "deny")
+
+    def test_stdin_is_denied(self):
+        self.assertEqual(
+            self.verdict(f"cat {self.short_file} | gh api repos/o/r/issues -f title=T -F body=@-"),
+            "deny")
+
+    def test_inline_body_beside_file_is_denied(self):
+        """파일 필드 옆에 인라인 본문이 있으면 GitHub는 뒤의 값을 쓴다. 잴 수 없다."""
+        self.assertEqual(
+            self.verdict(f"gh api repos/o/r/issues -F body=@{self.short_file} "
+                         '-f body="$(cat x.md)"'),
+            "deny")
+
+    def test_raw_field_at_sign_is_not_a_file(self):
+        """`-f`는 `@`를 파일로 읽지 않는다. 그 값은 인라인 본문이다."""
+        self.assertEqual(
+            self.verdict(f"gh api repos/o/r/issues -f title=T -f body=@{self.short_file}"),
+            "deny")
+
+    def test_title_field_is_not_a_body_file(self):
+        """`gh issue` 체인 뒤의 `gh api -F` 필드를 본문 파일로 읽지 않는다."""
+        cmd = (f"gh issue create -F {self.short_file} && "
+               "gh api repos/o/r/issues/3/labels -F labels[]=now")
+        self.assertEqual(self.verdict(cmd), "allow")
+        self.assertIsNone(self.system_message(cmd))
+
+    def test_line_continuation_keeps_body_in_the_call(self):
+        """줄을 이어 쓴 인자도 같은 호출이다. 끊어 읽으면 뒤 줄의 인라인 본문이 통과한다."""
+        self.assertEqual(
+            self.verdict('gh api repos/o/r/issues -f title=T \\\n  -f body="$(cat x.md)"'),
+            "deny")
+
+    def test_separator_inside_quoted_title(self):
+        """제목 안의 `|`에서 호출을 끊으면 뒤의 body 필드가 판정에서 빠진다."""
+        self.assertEqual(
+            self.verdict(f'gh api repos/o/r/issues -f title="A | B" -F body=@{self.long_file}'),
+            "deny")
+
+    def test_warns_when_user_did_not_ask(self):
+        t = self.write_transcript("이 함수 리팩터링해줘")
+        cmd = f"gh api repos/o/r/issues -f title=T -F body=@{self.short_file}"
+        self.assertIsNotNone(self.system_message(cmd, t))
+
+    def test_silent_when_user_asked(self):
+        t = self.write_transcript("이슈로 남겨줘")
+        cmd = f"gh api repos/o/r/issues -f title=T -F body=@{self.short_file}"
+        self.assertIsNone(self.system_message(cmd, t))
+
+
 class BodyFilePathResolution(GuardCase):
     """본문 파일 경로가 절대경로로만 오지 않는다. 실측상 35%가 상대경로거나 셸 변수다."""
 
