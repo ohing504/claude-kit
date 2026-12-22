@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.14.0...claude-kit--v0.14.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deep-verify:** 결함이 없을 때 재점검을 반복하지 않는다 ([#60](https://github.com/ohing504/claude-kit/issues/60)) ([6fd289b](https://github.com/ohing504/claude-kit/commit/6fd289b13bff77881bf0d7f72e81a2d772469cf1))
+
 ## [0.14.0](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.13.0...claude-kit--v0.14.0) (2026-12-21)
 
 
