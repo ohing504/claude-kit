@@ -50,7 +50,7 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(ls:*), Bash(git:*)
    - (b) 오배치 → 재배치
    - (c) bloat → 머지
    - (d) 재저장/stale → 삭제
-   - (e) repo 역참조 누수 → docs-manager/사용자 라우팅
+   - (e) repo 역참조 누수 → 보고만 하고 수정은 사용자가 정한다
 
    항목별로 사용자 결정을 받은 뒤 3번 정리를 진행한다.
 
@@ -66,8 +66,7 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(ls:*), Bash(git:*)
 
 - 메모리 *콘텐츠 자체* 작성·수정 → 네이티브 메모리가 직접 저장.
 - 세션 인계용 *현재 진행 상황*(in-flight 추론, 블로커) → `leave-a-will` 영역.
-- 프로젝트 *문서*(spec·PRD·ADR 등) 위치·구조 → docs-manager 영역.
-- 외부 참고 자료(레포·research·insights) 배치 → references-manager 영역.
+- 프로젝트 *문서*(spec, PRD, ADR 등)와 외부 참고 자료의 위치, 구조 → 다루지 않는다.
 
 ## Edge Cases
 
@@ -79,4 +78,4 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(ls:*), Bash(git:*)
 - **인덱스/파일 불일치**: 고아 인덱스 라인 제거, 미인덱스 파일은 인덱스 추가 또는 (재도출 가능 시) 삭제 후보 보고.
 - **홈 `.claude` silo**: cwd `~/.claude` 세션에서 생성되어 보편 feedback 섞이기 쉬운 특수 silo. feedback 성격은 거의 항상 tier 1 통합 후보(레포 고유 사실 아니면 여기 두지 않음). 우선 점검 대상.
 - **인덱스에 본문 서술**: `MEMORY.md`가 본문 자체를 담은 lean 위반 → 본문을 개별 파일 분리, 인덱스는 한 줄 포인터로 환원.
-- **repo 역참조 누수**: 보고만(memory-manager는 repo 문서 미편집), 수정은 docs-manager/사용자. 단순 링크면 제거, 누수 링크가 repo가 필요로 하는 사실 담았으면 인라인 후 제거 — 수정 주체가 의도로 판단.
+- **repo 역참조 누수**: 보고만(memory-manager는 repo 문서 미편집), 수정은 사용자가 정한다. 단순 링크면 제거, 누수 링크가 repo가 필요로 하는 사실 담았으면 인라인 후 제거 — 수정 주체가 의도로 판단.
