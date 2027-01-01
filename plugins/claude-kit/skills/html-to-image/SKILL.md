@@ -1,6 +1,6 @@
 ---
 name: html-to-image
-description: HTML(파일·URL·문자열)을 카드뉴스·앱스토어·OG처럼 비율이 고정된 이미지(PNG/JPEG)로 캡처한다. 폰트·이미지 렌더 완료를 기다려 깨짐을 막고, 여러 장 batch 지원.
+description: 완성된 HTML(파일, URL, 문자열)을 카드뉴스, 앱스토어 스크린샷, OG 이미지처럼 크기가 정해진 PNG나 JPEG로 캡처한다. 폰트와 이미지가 다 뜬 뒤에 찍고, 여러 장을 한 번에 뽑는다. "HTML을 이미지로", "이 페이지 PNG로 뽑아줘", "카드뉴스 이미지로 저장", "OG 이미지 만들어줘", "앱스토어 스크린샷 크기로 캡처" 같은 요청에 쓰고, 만들어 둔 HTML을 정해진 크기의 이미지 파일로 내보내야 할 때도 쓴다. HTML 디자인 자체를 만들거나 영상을 만드는 데, 화면을 확인하려고 브라우저를 캡처하는 데는 쓰지 않는다.
 argument-hint: "[<html-file>|<url>] [<preset>]"
 allowed-tools: Read, Bash(node ${CLAUDE_SKILL_DIR}/scripts/capture.mjs *)
 ---
