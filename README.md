@@ -63,6 +63,16 @@ claude plugin install claude-kit@claude-kit
 | **git-issue** | 이슈 제목, 본문, 라벨 규격(제목은 증상 서술문, 본문 4블록) + 생성 시점 가드 hook |
 | **squash-merge** | PR squash merge + 메시지 정리 + 원격 브랜치 삭제, 메인 체크아웃에서는 로컬 브랜치 삭제와 base 동기화 |
 
+## 자동으로 실행되는 검사
+
+플러그인을 켜면 모든 프로젝트에서 실행되는 hook이다.
+
+| 검사 | 하는 일 |
+|---|---|
+| **비밀 파일 보호** | `.env`와 `.mcp.json`을 편집하거나, 출력하거나, `git add` 하는 것을 막는다. git이 추적하는 파일과 `.env.example` 같은 예시 파일은 막지 않는다 |
+| **이슈 본문 검사** | 이슈 본문의 길이와 필수 제목을 검사한다 |
+| **squash 메시지 검사** | squash merge 명령의 메시지 규격을 검사한다 |
+
 ## 도구
 
 스킬과 별개로, 명령줄에서 직접 실행하는 도구다.
@@ -87,6 +97,7 @@ hook 스크립트의 테스트다. usage 도구의 검사 명령은 [그 README]
 ```bash
 python3 plugins/claude-kit/hooks/tests/test_issue_guard.py
 python3 plugins/claude-kit/hooks/tests/test_squash_merge_guard.py
+python3 plugins/claude-kit/hooks/tests/test_secret_guard.py
 ```
 
 ## 사용 예시

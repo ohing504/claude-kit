@@ -1,5 +1,5 @@
 {
-  "description": "gh issue 본문 길이와 gh pr merge --squash 메시지 규격을 실행 전에 검사한다",
+  "description": "gh issue 본문 길이와 gh pr merge --squash 메시지 규격을 실행 전에 검사하고, 비밀 파일의 편집, 출력, 스테이징을 막는다",
   "hooks": {
     "PreToolUse": [
       {
@@ -14,6 +14,15 @@
             "type": "command",
             "command": "${CLAUDE_PLUGIN_ROOT}/hooks/issue-guard.sh",
             "args": []
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/secret-guard.sh\""
           }
         ]
       }
