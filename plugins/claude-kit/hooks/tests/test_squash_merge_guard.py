@@ -8,6 +8,7 @@ hook을 실제 프로세스로 띄워 stdin으로 PreToolUse 입력을 주고, �
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import unittest
@@ -21,9 +22,9 @@ MERGE = "gh pr merge 12"
 class GuardCase(unittest.TestCase):
     def run_hook(self, command):
         proc = subprocess.run(
-            ["bash", HOOK],
+            [shutil.which("bash"), HOOK],  # Windows는 이름만 주면 WSL의 bash를 띄운다
             input=json.dumps({"tool_input": {"command": command}}),
-            capture_output=True, text=True, check=False)
+            capture_output=True, encoding="utf-8", check=False)
         self.assertEqual(proc.returncode, 0, proc.stderr)
         if not proc.stdout.strip():
             return {}

@@ -14,11 +14,11 @@
 
 호출은 squash-merge-guard.sh가 한다. 그쪽은 대상 문자열 유무만 보고 여기로 넘긴다.
 """
-import json
 import re
 import sys
 
 from gh_command import mask_quoted, segments, split_heredocs
+from hook_io import read_payload, write_result
 
 SKILL_REF = "작성 규격은 /squash-merge 스킬."
 
@@ -69,13 +69,10 @@ def judge(payload):
 
 
 def main():
-    try:
-        payload = json.load(sys.stdin)
-    except ValueError:
-        return 0
-    result = judge(payload)
+    payload = read_payload()
+    result = judge(payload) if payload is not None else None
     if result is not None:
-        print(json.dumps(result, ensure_ascii=False))
+        write_result(result)
     return 0
 
 
