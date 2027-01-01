@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.15.0](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.14.1...claude-kit--v0.15.0) (2027-01-01)
+
+
+### Features
+
+* **ai-doc-improver:** CLAUDE.md 점검에 실행 전제와 명령 대조를 추가한다 ([c1a5848](https://github.com/ohing504/claude-kit/commit/c1a584876b4bdc13267f45200eb5f75ff4d175c3))
+* **hooks:** 비밀 파일의 편집, 출력, 스테이징을 막는다 ([#67](https://github.com/ohing504/claude-kit/issues/67)) ([ad73c1c](https://github.com/ohing504/claude-kit/commit/ad73c1ceb82818a1da10df9d57d599666e14c4be))
+
+
+### Bug Fixes
+
+* **deep-verify,memory-manager:** 없어진 스킬을 가리키는 문장을 지운다 ([#63](https://github.com/ohing504/claude-kit/issues/63)) ([a5bde14](https://github.com/ohing504/claude-kit/commit/a5bde142ff56135e57631f77265c2abf9d6f206b))
+* **deep-verify:** 머리말 닫는 줄을 되살려 스킬이 다시 로드되게 한다 ([#65](https://github.com/ohing504/claude-kit/issues/65)) ([78d0410](https://github.com/ohing504/claude-kit/commit/78d0410fbe369dec60f63b7fb08048dd68fd3713))
+* **hooks:** 이슈와 squash merge 검사가 Windows에서도 실행되게 한다 ([#68](https://github.com/ohing504/claude-kit/issues/68)) ([7180255](https://github.com/ohing504/claude-kit/commit/718025557d0a19be5545b3715edbb5e83d36ebd7))
+* **memory-manager,html-to-image:** 설명에 언제 쓰는 스킬인지 적는다 ([#66](https://github.com/ohing504/claude-kit/issues/66)) ([e74f75c](https://github.com/ohing504/claude-kit/commit/e74f75c3277817510a81a126eb3ac108e27355b6))
+
 ## [0.14.1](https://github.com/ohing504/claude-kit/compare/claude-kit--v0.14.0...claude-kit--v0.14.1) (2026-12-22)
 
 
