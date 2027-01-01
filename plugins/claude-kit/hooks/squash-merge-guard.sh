@@ -16,10 +16,8 @@ case "$input" in
   *) exit 0 ;;
 esac
 
-if ! command -v python3 >/dev/null 2>&1; then
-  # jq도 없을 수 있어 printf로 JSON을 직접 출력한다
-  printf '{"systemMessage":"squash-merge-guard: python3이 없어 squash merge 검사를 건너뜁니다.","hookSpecificOutput":{"hookEventName":"PreToolUse"}}\n'
-  exit 0
-fi
-
-exec python3 "$(dirname "${BASH_SOURCE[0]}")/squash_merge_guard.py" <<<"$input"
+# Windows에서는 플러그인 경로에 역슬래시가 섞여 dirname이 폴더를 찾지 못한다.
+here=$(dirname "${BASH_SOURCE[0]//\\//}")
+# shellcheck source=run-python.sh
+. "$here/run-python.sh"
+run_python squash-merge-guard "$here/squash_merge_guard.py" "$input"

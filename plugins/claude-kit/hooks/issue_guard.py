@@ -27,6 +27,7 @@ import sys
 
 from gh_command import (COMMAND_POSITION, SEGMENT_END, mask_quoted, segments,
                         split_heredocs)
+from hook_io import native_path, read_payload, write_result
 
 # 왜/완료 조건/시작 지점/하지 말 것을 쓰면 들어가는 상한.
 # 이슈가 쌓이기만 한 저장소는 본문 중앙값 1,957자, 정상 운영 저장소는 880~1,061자.
@@ -100,7 +101,7 @@ def shell_assignments(cmd_exec):
 
 def resolve_path(raw, cwd, env):
     """본문 파일 경로를 실제로 열 수 있는 형태로 바꾼다. 못 하면 None."""
-    path = os.path.expanduser(expand_vars(raw, env))
+    path = native_path(os.path.expanduser(expand_vars(raw, env)))
     if "$" in path:
         return None
     if os.path.isabs(path):
@@ -360,13 +361,10 @@ def judge(payload):
 
 
 def main():
-    try:
-        payload = json.load(sys.stdin)
-    except ValueError:
-        return 0
-    result = judge(payload)
+    payload = read_payload()
+    result = judge(payload) if payload is not None else None
     if result is not None:
-        print(json.dumps(result, ensure_ascii=False))
+        write_result(result)
     return 0
 
 

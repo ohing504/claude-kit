@@ -7,13 +7,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/squash-merge-guard.sh",
-            "args": []
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/squash-merge-guard.sh\""
           },
           {
             "type": "command",
-            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/issue-guard.sh",
-            "args": []
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/issue-guard.sh\""
           }
         ]
       },

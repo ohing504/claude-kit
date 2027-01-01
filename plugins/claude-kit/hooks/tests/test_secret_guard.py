@@ -7,19 +7,38 @@ hook을 실제 프로세스로 띄워 stdin으로 PreToolUse 입력을 주고, �
 """
 import json
 import os
+import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
-HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "secret-guard.sh")
+HOOKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+HOOK = os.path.join(HOOKS, "secret-guard.sh")
+sys.path.insert(0, HOOKS)
+
+from hook_io import native_path  # noqa: E402
+
+
+class NativePath(unittest.TestCase):
+    def test_git_bash_paths(self):
+        for path, expected in (("/c/Users/a/.env", "C:/Users/a/.env"), ("/e", "E:"),
+                               ("/tmp/a.md", tempfile.gettempdir() + "/a.md"),
+                               ("C:/a", "C:/a"), ("/code/a", "/code/a"), ("a/b", "a/b")):
+            with self.subTest(path):
+                self.assertEqual(native_path(path, windows=True), expected)
+
+    def test_unchanged_elsewhere(self):
+        self.assertEqual(native_path("/c/a", windows=False), "/c/a")
 
 
 class SecretGuard(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.repo = os.path.join(cls.tmp.name, "repo")
-        cls.other = os.path.join(cls.tmp.name, "other")
+        root = cls.tmp.name.replace(os.sep, "/")  # 셸 명령에 넣으므로 역슬래시를 없앤다
+        cls.repo = f"{root}/repo"
+        cls.other = f"{root}/other"
         os.makedirs(os.path.join(cls.repo, "sub"))
         os.makedirs(cls.other)
         for path in (".env", ".env.example", ".mcp.json", "sub/.env"):
@@ -33,7 +52,8 @@ class SecretGuard(unittest.TestCase):
 
     def decide(self, tool, tool_input):
         payload = {"tool_name": tool, "cwd": self.repo, "tool_input": tool_input}
-        run = subprocess.run([HOOK], input=json.dumps(payload, ensure_ascii=False),
+        # Windows는 이름만 주면 WSL의 bash를 띄운다
+        run = subprocess.run([shutil.which("bash"), HOOK], input=json.dumps(payload, ensure_ascii=False),
                              capture_output=True, encoding="utf-8")
         self.assertEqual(run.returncode, 0, run.stderr)
         if not run.stdout:

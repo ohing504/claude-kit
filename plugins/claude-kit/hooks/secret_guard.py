@@ -13,7 +13,6 @@
 
 호출은 secret-guard.sh가 한다. 그쪽은 대상 문자열 유무만 보고 여기로 넘긴다.
 """
-import json
 import os
 import re
 import shlex
@@ -21,6 +20,7 @@ import subprocess
 import sys
 
 from gh_command import split_heredocs
+from hook_io import native_path, read_payload, write_result
 
 ALLOWED_SUFFIX = re.compile(r"\.(example|sample|template|default|development\.local)$")
 READERS = {"cat", "bat", "head", "tail", "less", "more"}
@@ -29,7 +29,7 @@ ASSIGNMENT = re.compile(r"^\w+=")
 
 
 def join(cwd, path):
-    return os.path.join(cwd, os.path.expanduser(path))
+    return os.path.join(cwd, native_path(os.path.expanduser(path)))
 
 
 def is_secret(path, cwd):
@@ -104,18 +104,14 @@ def judge(payload):
 
 
 def main():
-    try:
-        # Windows의 기본 인코딩은 UTF-8이 아니다
-        payload = json.loads(sys.stdin.buffer.read().decode("utf-8"))
-    except ValueError:
-        return 0
-    reason = judge(payload)
+    payload = read_payload()
+    reason = judge(payload) if payload is not None else None
     if reason:
-        print(json.dumps({"hookSpecificOutput": {
+        write_result({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
             "permissionDecisionReason": reason,
-        }}))
+        }})
     return 0
 
 
