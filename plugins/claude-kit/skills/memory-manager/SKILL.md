@@ -1,6 +1,6 @@
 ---
 name: memory-manager
-description: ~/.claude 파일 기반 메모리의 cross-silo 중복, 오배치, 인덱스 bloat를 점검하고 사용자 확인 후 정리한다.
+description: ~/.claude에 쌓인 메모리 파일에서 여러 프로젝트에 중복 저장된 규칙, 잘못된 위치에 저장된 항목, 길어진 MEMORY.md 인덱스를 점검하고 사용자가 확인한 것만 정리한다. "메모리 정리해줘", "메모리 점검", "메모리가 중복되는 것 같아", "MEMORY.md가 너무 길어", "이 규칙들 전역으로 합쳐줘" 같은 요청에 쓴다. 새 메모리를 저장하거나 내용을 고치는 데는 쓰지 않는다.
 argument-hint: "[--global|--local]"
 allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(ls:*), Bash(git:*)
 ---
@@ -14,7 +14,7 @@ allowed-tools: Read, Grep, Glob, Edit, Write, Agent, Bash(ls:*), Bash(git:*)
 
 ## 적용하는 규칙
 
-- **사용자 호출형** — 자동 hook·always-on trigger 없이 명시 호출 시에만 발동.
+- **사용자 호출형** — 사용자가 메모리 점검이나 정리를 요청했을 때만 실행한다. 다른 작업 중에 스스로 시작하지 않는다.
 - **3-tier 분류 (내부 기준)** — 오배치 판정과 통합 목적지 기준. 사용자에게 *어디 저장할지 묻는 서비스가 아니다*.
   1. **전역** `~/.claude/CLAUDE.md` — 모든 프로젝트 공통 feedback. 매 세션 로드 → *진짜 보편*만.
   2. **프로젝트** `~/.claude/projects/<cwd>/memory/` — 그 레포 한정 fact/decision.
